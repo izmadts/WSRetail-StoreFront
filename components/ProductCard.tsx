@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Product } from '@/lib/types';
-import { formatPrice, productPrice, toCartProduct } from '@/lib/format';
+import { formatPrice, productDiscount, productPrice, toCartProduct } from '@/lib/format';
 import ProductImage from './ProductImage';
 import { AddToCartButton, WishlistButton } from './CartButtons';
 
@@ -8,6 +8,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const inStock = product.in_stock ?? product.current_stock > 0;
   const secondImage = product.images?.find((img) => img && img !== product.image);
   const slim = toCartProduct(product);
+  const discount = productDiscount(product);
 
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition hover:shadow-lg">
@@ -27,6 +28,11 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </Link>
         <div className="absolute left-2 top-2 flex flex-col gap-1">
+          {discount && (
+            <span className="rounded bg-red-600 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+              -{discount.percent}%
+            </span>
+          )}
           {!inStock && (
             <span className="rounded bg-gray-900/85 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-white">
               Backorder
@@ -50,6 +56,9 @@ export default function ProductCard({ product }: { product: Product }) {
         <p className="mt-auto pt-1 text-base font-semibold text-gray-900">
           {product.has_variants && <span className="mr-1 text-xs font-normal text-gray-500">From</span>}
           {formatPrice(productPrice(product))}
+          {discount && (
+            <s className="ml-2 text-sm font-normal text-gray-400">{formatPrice(discount.compareAt)}</s>
+          )}
         </p>
         <div className="pt-2">
           <AddToCartButton product={slim} compact />

@@ -1,16 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { linePrice, useCart } from '@/lib/cart-context';
 import { api, connect } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
-import type { PaymentMethod } from '@/lib/types';
+import { contentId, metaBrowserIds, newEventId, trackInitiateCheckout, trackPurchase, type TrackItem } from '@/lib/track';
+import { normalizePhone, PAKISTAN_CITIES } from '@/lib/pakistan';
+import type { CartLine, PaymentMethod } from '@/lib/types';
 import { Container, EmptyState, PageHeader } from '@/components/ui';
 
 const COD: PaymentMethod = { id: 0, code: 'cod', name: 'Cash on Delivery', description: 'Pay with cash when your order is delivered.' };
+
+function toTrackItems(lines: CartLine[]): TrackItem[] {
+  return lines.map((l) => ({
+    id: contentId(l.product.id, l.variant?.id),
+    name: l.product.name,
+    price: linePrice(l),
+    quantity: l.quantity,
+    category: l.product.category,
+    variant: l.variant?.label,
+  }));
+}
 
 const inputClass =
   'w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent';
@@ -87,17 +100,34 @@ export default function CheckoutPage() {
       .catch(() => {});
   }, [customer]);
 
+  // Once per visit to checkout, after the saved cart has loaded.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (!hydrated || checkoutTracked.current || lines.length === 0) return;
+    checkoutTracked.current = true;
+    trackInitiateCheckout(toTrackItems(lines));
+  }, [hydrated, lines]);
+
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    // Couriers here need a reachable mobile number; catch typos before the
+    // order exists rather than on the confirmation call.
+    // The number is sent as typed: WSRetail matches returning shoppers by
+    // their phone exactly, so reformatting it could split one customer in two.
+    const phone = form.phone.trim();
+    if (!customer && !normalizePhone(phone)) {
+      setError('Please enter a valid mobile number, e.g. 03001234567 or +923001234567.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       const details = {
         name: form.name.trim(),
-        phone: form.phone.trim(),
+        phone,
         email: form.email.trim() || undefined,
         address: form.address.trim(),
         address_2: form.address_2.trim() || undefined,
@@ -112,6 +142,8 @@ export default function CheckoutPage() {
         login(token, c);
       }
 
+      const eventId = newEventId();
+      const purchased = toTrackItems(lines);
       const order = await api.placeOrder({
         sale_date: new Date().toLocaleDateString('en-CA'),
         payment_method: method,
@@ -129,7 +161,13 @@ export default function CheckoutPage() {
           quantity: l.quantity,
           ...(l.variant ? { product_variant_id: l.variant.id } : {}),
         })),
+        tracking: { event_id: eventId, event_source_url: window.location.href, ...metaBrowserIds() },
       });
+      trackPurchase(
+        { id: order.invoice_no || String(order.id), total: Number(order.total_amount), shipping: Number(order.shipping_cost) },
+        purchased,
+        eventId
+      );
       clear();
       router.push(`/orders/${order.id}?placed=1`);
     } catch (err) {
@@ -181,6 +219,7 @@ export default function CheckoutPage() {
                   required
                   type="tel"
                   autoComplete="tel"
+                  inputMode="tel"
                   placeholder="03XXXXXXXXX"
                   value={form.phone}
                   onChange={set('phone')}
@@ -205,7 +244,19 @@ export default function CheckoutPage() {
                 <input autoComplete="address-line2" value={form.address_2} onChange={set('address_2')} className={inputClass} />
               </Field>
               <Field label="Town / City" required>
-                <input required autoComplete="address-level2" value={form.city} onChange={set('city')} className={inputClass} />
+                <input
+                  required
+                  autoComplete="address-level2"
+                  list="checkout-cities"
+                  value={form.city}
+                  onChange={set('city')}
+                  className={inputClass}
+                />
+                <datalist id="checkout-cities">
+                  {PAKISTAN_CITIES.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
               </Field>
               <Field label="State / Province">
                 <input autoComplete="address-level1" value={form.state} onChange={set('state')} className={inputClass} />
@@ -290,6 +341,10 @@ export default function CheckoutPage() {
             >
               {submitting ? 'Placing order…' : 'Place order'}
             </button>
+            <ul className="mt-4 space-y-1.5 text-xs text-gray-600">
+              <li>✓ Pay cash when your parcel arrives</li>
+              <li>✓ We call or WhatsApp you to confirm before dispatch</li>
+            </ul>
             <p className="mt-3 text-xs leading-5 text-gray-500">
               The store confirms your order, final prices and delivery charges before dispatch.
             </p>

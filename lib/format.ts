@@ -14,6 +14,19 @@ export function productPrice(p: Pick<Product, 'price' | 'sale_price'>): number {
 }
 
 /**
+ * The struck-through "was" price and the percentage saved, when the store
+ * set a compare-at price above the current one. Null otherwise.
+ */
+export function productDiscount(
+  p: Pick<Product, 'price' | 'sale_price' | 'compare_at_price'>
+): { compareAt: number; percent: number } | null {
+  const price = productPrice(p);
+  const compareAt = Number(p.compare_at_price ?? 0);
+  if (!compareAt || price <= 0 || compareAt <= price) return null;
+  return { compareAt, percent: Math.round(((compareAt - price) / compareAt) * 100) };
+}
+
+/**
  * What the cart and wishlist keep (in localStorage) and what server pages
  * pass to client buttons: no descriptions or gallery, which would only
  * bloat every product card's payload.

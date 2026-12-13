@@ -62,7 +62,9 @@ export interface PlaceOrderPayload {
   payment_method?: string;
   notes?: string;
   shipping_address?: ShippingAddress;
-  items: { product_id: number; quantity: number }[];
+  items: { product_id: number; quantity: number; product_variant_id?: number }[];
+  /** Lets WSRetail report this purchase to Meta server-side (same event_id as the pixel). */
+  tracking?: { event_id: string; event_source_url?: string; fbp?: string; fbc?: string };
 }
 
 export const api = {

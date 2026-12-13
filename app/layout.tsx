@@ -10,6 +10,8 @@ import { themeVars } from '@/lib/colors';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
+import Analytics from '@/components/Analytics';
+import WhatsAppButton from '@/components/WhatsAppButton';
 
 const roboto = Roboto({
   variable: '--font-roboto',
@@ -41,6 +43,8 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
               <main className="flex-1">{children}</main>
               <Footer appearance={appearance} categories={categories} />
               <CartDrawer />
+              <WhatsAppButton number={appearance.marketing.whatsapp_number} message={appearance.marketing.whatsapp_message} />
+              <Analytics settings={appearance.marketing} />
             </CartProvider>
           </WishlistProvider>
         </AuthProvider>

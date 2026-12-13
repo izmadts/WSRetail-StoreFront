@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import type { CartLine, CartVariant, Product } from './types';
 import { productPrice } from './format';
+import { contentId, trackAddToCart } from './track';
 
 const STORAGE_KEY = 'wsretail_cart';
 
@@ -72,6 +73,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prev, { product, variant, quantity }];
     });
     setDrawerOpen(true);
+    trackAddToCart({
+      id: contentId(product.id, variant?.id),
+      name: product.name,
+      price: linePrice({ product, variant }),
+      quantity,
+      category: product.category,
+      variant: variant?.label,
+    });
   };
 
   const remove = (key: string) => {

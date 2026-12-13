@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getAppearance, getCategories, getProductBySlug, getProducts } from '@/lib/catalog';
 import { imageUrl } from '@/lib/config';
-import { formatPrice, looksLikeHtml, productPrice, sanitizeHtml, stripHtml, toCartProduct } from '@/lib/format';
+import { formatPrice, looksLikeHtml, productDiscount, productPrice, sanitizeHtml, stripHtml, toCartProduct } from '@/lib/format';
+import { contentId } from '@/lib/content-id';
 import type { Product } from '@/lib/types';
 import ProductGallery from '@/components/ProductGallery';
 import Tabs from '@/components/Tabs';
@@ -11,6 +12,7 @@ import { ProductGrid } from '@/components/ProductCard';
 import { QuantityAddToCart, WishlistButton } from '@/components/CartButtons';
 import { Breadcrumbs, Container, SectionHeading, StoreUnavailable } from '@/components/ui';
 import { CheckIcon } from '@/components/icons';
+import TrackViewContent from '@/components/TrackViewContent';
 
 // Canonical product URL: /<product-slug> at the site root. Any static
 // top-level route (/shop, /cart, ...) wins over this one, so a product
@@ -78,6 +80,8 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
   const category = categories.find((c) => c.id === product.category_id);
   const inStock = product.in_stock ?? product.current_stock > 0;
   const price = productPrice(product);
+  const discount = productDiscount(product);
+  const currency = appearance.marketing.currency || 'PKR';
   const images = [product.image, ...(product.images ?? [])].filter(
     (img, i, all): img is string => !!img && all.indexOf(img) === i
   );
@@ -96,7 +100,7 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
     offers: {
       '@type': 'Offer',
       price: price.toFixed(2),
-      priceCurrency: 'PKR',
+      priceCurrency: currency,
       availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/BackOrder',
     },
   };
@@ -125,6 +129,7 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
 
   return (
     <Container className="py-8">
+      <TrackViewContent item={{ id: contentId(product.id), name: product.name, price, category: product.category }} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
@@ -142,10 +147,18 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
 
         <div>
           <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{product.name}</h1>
-          <p className="mt-4 text-3xl font-bold text-accent">
-            {product.has_variants && <span className="mr-2 text-base font-normal text-gray-500">From</span>}
-            {formatPrice(price)}
-            <span className="ml-2 text-sm font-normal text-gray-500">/ {product.unit}</span>
+          <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl font-bold text-accent">
+            <span>
+              {product.has_variants && <span className="mr-2 text-base font-normal text-gray-500">From</span>}
+              {formatPrice(price)}
+              <span className="ml-2 text-sm font-normal text-gray-500">/ {product.unit}</span>
+            </span>
+            {discount && (
+              <>
+                <s className="text-lg font-normal text-gray-400">{formatPrice(discount.compareAt)}</s>
+                <span className="rounded bg-red-600 px-2 py-0.5 text-sm font-semibold text-white">{discount.percent}% OFF</span>
+              </>
+            )}
           </p>
 
           <p className={`mt-3 inline-flex items-center gap-1.5 text-sm font-medium ${inStock ? 'text-green-700' : 'text-amber-700'}`}>
@@ -169,6 +182,7 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
               product={toCartProduct(product)}
               variants={product.variants ?? []}
               allowBackorders={appearance.allow_backorders}
+              whatsappNumber={appearance.marketing.whatsapp_order_enabled ? appearance.marketing.whatsapp_number : undefined}
             />
             <div className="mt-4">
               <WishlistButton product={toCartProduct(product)} withLabel />

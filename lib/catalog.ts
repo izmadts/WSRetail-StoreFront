@@ -35,6 +35,17 @@ const DEFAULT_APPEARANCE: Appearance = {
   },
   guest_browsing_enabled: true,
   allow_backorders: false,
+  marketing: {
+    meta_pixel_id: '',
+    ga4_measurement_id: '',
+    google_ads_id: '',
+    google_ads_purchase_label: '',
+    tiktok_pixel_id: '',
+    whatsapp_number: '',
+    whatsapp_message: '',
+    whatsapp_order_enabled: false,
+    currency: 'PKR',
+  },
 };
 
 class NotFoundError extends Error {}
@@ -108,6 +119,7 @@ export async function getAppearance(): Promise<Appearance> {
       hero: { ...DEFAULT_APPEARANCE.hero, ...(data.hero ?? {}) },
       section_colors: { ...DEFAULT_APPEARANCE.section_colors, ...(data.section_colors ?? {}) },
       nav_links: Array.isArray(data.nav_links) ? data.nav_links.filter((l) => l?.label && l?.url) : [],
+      marketing: { ...DEFAULT_APPEARANCE.marketing, ...(data.marketing ?? {}) },
     };
   } catch (err) {
     if (!(err instanceof NotFoundError)) console.error('[appearance]', err);

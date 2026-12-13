@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useCart } from '@/lib/cart-context';
 import { useWishlist } from '@/lib/wishlist-context';
 import { formatPrice } from '@/lib/format';
+import { contentId, trackContact } from '@/lib/track';
+import { whatsappLink } from '@/lib/whatsapp';
 import type { Product, ProductVariant } from '@/lib/types';
-import { BagIcon, HeartIcon } from './icons';
+import { BagIcon, HeartIcon, WhatsAppIcon } from './icons';
 
 export function AddToCartButton({ product, compact = false }: { product: Product; compact?: boolean }) {
   const { add } = useCart();
@@ -104,12 +107,16 @@ export function QuantityAddToCart({
   product,
   variants = [],
   allowBackorders = false,
+  whatsappNumber,
 }: {
   product: Product;
   variants?: ProductVariant[];
   allowBackorders?: boolean;
+  /** Shows "Order on WhatsApp" when set (Settings > Ecommerce > Marketing). */
+  whatsappNumber?: string;
 }) {
-  const { add } = useCart();
+  const { add, setDrawerOpen } = useCart();
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const groups = useMemo(() => attributeGroups(variants), [variants]);
   // An attribute with only one value (e.g. the only Size) is chosen up front.
@@ -129,22 +136,62 @@ export function QuantityAddToCart({
   const unavailableCombo = needsVariant && complete && !selected;
   const blockedByStock = !!selected && !selected.in_stock && !allowBackorders;
 
-  const onAdd = () => {
+  /** False (with a message shown) when the current choice can't be ordered. */
+  const ready = () => {
     if (needsVariant && !selected) {
       setError(unavailableCombo ? 'This combination is not available.' : 'Please choose an option first.');
-      return;
+      return false;
     }
     if (blockedByStock) {
       setError('This option is out of stock.');
-      return;
+      return false;
     }
     setError('');
+    return true;
+  };
+
+  const addSelected = () =>
     add(
       product,
       quantity,
       selected ? { id: selected.id, label: selected.label, price: selected.sale_price, image: selected.image } : undefined
     );
+
+  const onAdd = () => {
+    if (!ready()) return;
+    addSelected();
     setQuantity(1);
+  };
+
+  // Straight to checkout: most shoppers here buy one product, cash on delivery.
+  const onBuyNow = () => {
+    if (!ready()) return;
+    addSelected();
+    setDrawerOpen(false);
+    router.push('/checkout');
+  };
+
+  const onWhatsApp = () => {
+    if (!whatsappNumber || !ready()) return;
+    const price = selected ? selected.sale_price : product.price;
+    const text = [
+      'Assalam o Alaikum! I want to order:',
+      `${product.name}${selected ? ` (${selected.label})` : ''}`,
+      `Quantity: ${quantity}`,
+      `Price: ${formatPrice(price * quantity)}`,
+      window.location.href.split('#')[0],
+    ].join('\n');
+    const href = whatsappLink(whatsappNumber, text);
+    if (!href) return;
+    trackContact('order', {
+      id: contentId(product.id, selected?.id),
+      name: product.name,
+      price,
+      quantity,
+      category: product.category,
+      variant: selected?.label,
+    });
+    window.open(href, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -246,6 +293,25 @@ export function QuantityAddToCart({
           Add to cart
         </button>
       </div>
+      <button
+        type="button"
+        onClick={onBuyNow}
+        disabled={blockedByStock || unavailableCombo}
+        className="flex h-12 w-full items-center justify-center rounded-md bg-gray-900 px-8 font-semibold uppercase tracking-wide text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Buy now
+      </button>
+      {whatsappNumber && (
+        <button
+          type="button"
+          onClick={onWhatsApp}
+          disabled={blockedByStock || unavailableCombo}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-[#25D366] px-8 font-semibold text-[#128C7E] transition hover:bg-[#25D366]/10 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <WhatsAppIcon width={20} height={20} />
+          Order on WhatsApp
+        </button>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );

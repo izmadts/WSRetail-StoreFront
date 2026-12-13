@@ -36,6 +36,8 @@ export interface Product {
   unit: string;
   price: number;
   sale_price?: number;
+  /** Optional "was" price, shown struck through when above `price`. */
+  compare_at_price?: number | null;
   price_field?: string;
   current_stock: number;
   in_stock?: boolean;
@@ -76,6 +78,25 @@ export interface Appearance {
   };
   guest_browsing_enabled: boolean;
   allow_backorders: boolean;
+  marketing: MarketingSettings;
+}
+
+/**
+ * WSRetail Settings > Ecommerce > Marketing. Public IDs only; blank means
+ * that tag or button is off. An older backend doesn't send this at all.
+ */
+export interface MarketingSettings {
+  meta_pixel_id: string;
+  ga4_measurement_id: string;
+  google_ads_id: string;
+  google_ads_purchase_label: string;
+  tiktok_pixel_id: string;
+  /** Digits with country code, e.g. 923001234567. */
+  whatsapp_number: string;
+  whatsapp_message: string;
+  whatsapp_order_enabled: boolean;
+  /** ISO currency code for event values, e.g. PKR. */
+  currency: string;
 }
 
 export interface PaymentMethod {
