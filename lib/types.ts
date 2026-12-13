@@ -171,7 +171,17 @@ export interface Order {
   notes: string | null;
   shipping_address?: ShippingAddress | null;
   items?: OrderItem[];
+  /** Current courier booking, once the store has dispatched the order. */
+  shipment?: OrderShipment | null;
   created_at: string;
+}
+
+export interface OrderShipment {
+  courier: string;
+  tracking_number: string | null;
+  status: string | null;
+  delivered_or_returned: boolean;
+  booked_at: string | null;
 }
 
 /** What the cart keeps about the chosen variant of a line. */

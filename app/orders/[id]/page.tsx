@@ -83,6 +83,22 @@ export default function OrderDetailPage() {
               <OrderStatus status={order.status} label={order.status_label} />
             </div>
 
+            {order.shipment?.tracking_number && (
+              <div className="rounded-lg border border-gray-200 p-4 text-sm">
+                <p className="font-semibold">Dispatched</p>
+                <p className="mt-1 text-gray-600">
+                  Courier: <span className="font-medium capitalize text-gray-900">{order.shipment.courier}</span>
+                  {' · '}Tracking number:{' '}
+                  <span className="select-all font-mono font-medium text-gray-900">{order.shipment.tracking_number}</span>
+                </p>
+                {order.shipment.status && (
+                  <p className="mt-1 text-gray-600">
+                    Latest status: <span className="font-medium text-gray-900">{order.shipment.status}</span>
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="overflow-hidden rounded-lg border border-gray-200">
               <h2 className="border-b border-gray-200 bg-gray-50 px-4 py-3 text-sm font-bold uppercase tracking-wider">
                 Order details
