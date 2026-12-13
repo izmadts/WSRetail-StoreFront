@@ -79,6 +79,7 @@ export interface Appearance {
   guest_browsing_enabled: boolean;
   allow_backorders: boolean;
   marketing: MarketingSettings;
+  storefront_options: StorefrontOptions;
 }
 
 /**
@@ -197,4 +198,12 @@ export interface CartLine {
   quantity: number;
   /** Required for a variant product: which option was chosen. */
   variant?: CartVariant;
+}
+
+/** Storefront behaviour toggles from Settings > Ecommerce > Store. */
+export interface StorefrontOptions {
+  buy_now_enabled: boolean;
+  city_suggestions_enabled: boolean;
+  /** Reassurance lines under the checkout button; empty hides them. */
+  checkout_notes: string[];
 }

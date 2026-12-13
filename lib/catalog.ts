@@ -46,6 +46,12 @@ const DEFAULT_APPEARANCE: Appearance = {
     whatsapp_order_enabled: false,
     currency: 'PKR',
   },
+  // Same as the backend's defaults, used when an older backend doesn't send them.
+  storefront_options: {
+    buy_now_enabled: true,
+    city_suggestions_enabled: true,
+    checkout_notes: ['Pay cash when your parcel arrives', 'We call or WhatsApp you to confirm before dispatch'],
+  },
 };
 
 class NotFoundError extends Error {}
@@ -120,6 +126,7 @@ export async function getAppearance(): Promise<Appearance> {
       section_colors: { ...DEFAULT_APPEARANCE.section_colors, ...(data.section_colors ?? {}) },
       nav_links: Array.isArray(data.nav_links) ? data.nav_links.filter((l) => l?.label && l?.url) : [],
       marketing: { ...DEFAULT_APPEARANCE.marketing, ...(data.marketing ?? {}) },
+      storefront_options: { ...DEFAULT_APPEARANCE.storefront_options, ...(data.storefront_options ?? {}) },
     };
   } catch (err) {
     if (!(err instanceof NotFoundError)) console.error('[appearance]', err);

@@ -183,6 +183,7 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
               variants={product.variants ?? []}
               allowBackorders={appearance.allow_backorders}
               whatsappNumber={appearance.marketing.whatsapp_order_enabled ? appearance.marketing.whatsapp_number : undefined}
+              showBuyNow={appearance.storefront_options.buy_now_enabled}
             />
             <div className="mt-4">
               <WishlistButton product={toCartProduct(product)} withLabel />

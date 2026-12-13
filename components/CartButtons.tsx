@@ -108,12 +108,15 @@ export function QuantityAddToCart({
   variants = [],
   allowBackorders = false,
   whatsappNumber,
+  showBuyNow = true,
 }: {
   product: Product;
   variants?: ProductVariant[];
   allowBackorders?: boolean;
   /** Shows "Order on WhatsApp" when set (Settings > Ecommerce > Marketing). */
   whatsappNumber?: string;
+  /** "Buy now" button (Settings > Ecommerce > Store). */
+  showBuyNow?: boolean;
 }) {
   const { add, setDrawerOpen } = useCart();
   const router = useRouter();
@@ -293,14 +296,16 @@ export function QuantityAddToCart({
           Add to cart
         </button>
       </div>
-      <button
-        type="button"
-        onClick={onBuyNow}
-        disabled={blockedByStock || unavailableCombo}
-        className="flex h-12 w-full items-center justify-center rounded-md bg-gray-900 px-8 font-semibold uppercase tracking-wide text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Buy now
-      </button>
+      {showBuyNow && (
+        <button
+          type="button"
+          onClick={onBuyNow}
+          disabled={blockedByStock || unavailableCombo}
+          className="flex h-12 w-full items-center justify-center rounded-md bg-gray-900 px-8 font-semibold uppercase tracking-wide text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Buy now
+        </button>
+      )}
       {whatsappNumber && (
         <button
           type="button"
