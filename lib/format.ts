@@ -1,0 +1,92 @@
+import type { Category, Product } from './types';
+
+const priceFormatter = new Intl.NumberFormat('en-PK', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+export function formatPrice(amount: number): string {
+  return `Rs. ${priceFormatter.format(amount)}`;
+}
+
+export function productPrice(p: Pick<Product, 'price' | 'sale_price'>): number {
+  return Number(p.price ?? p.sale_price ?? 0);
+}
+
+/**
+ * What the cart and wishlist keep (in localStorage) and what server pages
+ * pass to client buttons: no descriptions or gallery, which would only
+ * bloat every product card's payload.
+ */
+export function toCartProduct(p: Product): Product {
+  return {
+    id: p.id,
+    code: p.code,
+    name: p.name,
+    slug: p.slug,
+    category_id: p.category_id,
+    category: p.category,
+    description: null,
+    unit: p.unit,
+    price: productPrice(p),
+    current_stock: p.current_stock,
+    in_stock: p.in_stock,
+    has_variants: p.has_variants,
+    image: p.image,
+  };
+}
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * The Customer API returns categories as {id, name} only, so URL slugs are
+ * derived from the name. Two categories whose names slugify the same get
+ * the id appended to keep every URL unique.
+ */
+export function withCategorySlugs(categories: Category[]): (Category & { slug: string })[] {
+  const counts = new Map<string, number>();
+  for (const c of categories) {
+    const s = slugify(c.name) || `category-${c.id}`;
+    counts.set(s, (counts.get(s) ?? 0) + 1);
+  }
+  return categories.map((c) => {
+    const s = slugify(c.name) || `category-${c.id}`;
+    return { ...c, slug: (counts.get(s) ?? 0) > 1 ? `${s}-${c.id}` : s };
+  });
+}
+
+/**
+ * Product descriptions are HTML written in WSRetail's admin or imported
+ * from WooCommerce. Strip what could run script before rendering it; the
+ * remaining markup is the store's own formatting.
+ */
+export function sanitizeHtml(html: string | null | undefined): string {
+  return (html ?? '')
+    // paired tags with their content, then any stray opening/closing tag
+    .replace(/<(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<\/?(script|style|iframe|object|embed|noscript|template|form|link|meta|base)\b[^>]*>/gi, '')
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '$1="#"');
+}
+
+/** Plain text, or simple text with line breaks, shown as paragraphs. */
+export function looksLikeHtml(text: string | null | undefined): boolean {
+  return /<\/?[a-z][\s\S]*>/i.test(text ?? '');
+}
+
+/** Only same-site paths are accepted as a post-login destination. */
+export function safeNext(next: string | null | undefined, fallback = '/account'): string {
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback;
+}
+
+export function stripHtml(html: string | null | undefined): string {
+  return (html ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}

@@ -1,0 +1,169 @@
+export interface Category {
+  id: number;
+  name: string;
+}
+
+export type CategoryWithSlug = Category & { slug: string };
+
+/**
+ * Mirrors WSRetail's ProductResource plus the `price` the Customer API's
+ * ProductController adds. Fields marked optional are newer additions a
+ * not-yet-updated backend may not send.
+ */
+/** One choosable option of a variant product (e.g. Pink, or Pink / Large). */
+export interface ProductVariant {
+  id: number;
+  label: string;
+  sku: string | null;
+  sale_price: number;
+  current_stock: number;
+  in_stock: boolean;
+  image: string | null;
+  /** Attribute name => value, e.g. { Color: 'Pink' }. May be empty. */
+  attributes: Record<string, string>;
+}
+
+export interface Product {
+  id: number;
+  code: string;
+  name: string;
+  slug: string;
+  category_id: number | null;
+  category: string | null;
+  description: string | null;
+  short_description?: string | null;
+  brand?: string | null;
+  unit: string;
+  price: number;
+  sale_price?: number;
+  price_field?: string;
+  current_stock: number;
+  in_stock?: boolean;
+  has_variants: boolean;
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  image: string | null;
+  images?: string[];
+  /** Active variants, cheapest first. Empty for a plain product. */
+  variants?: ProductVariant[];
+}
+
+export interface NavLink {
+  label: string;
+  url: string;
+}
+
+export interface Appearance {
+  brand_name: string;
+  footer_text: string;
+  logo_url: string | null;
+  hero: {
+    image_url: string | null;
+    title: string;
+    subtitle: string;
+    cta_text: string;
+    cta_url: string;
+  };
+  nav_links: NavLink[];
+  section_colors: {
+    header_bg: string;
+    hero_bg: string;
+    hero_text: string;
+    accent: string;
+    footer_bg: string;
+  };
+  guest_browsing_enabled: boolean;
+  allow_backorders: boolean;
+}
+
+export interface PaymentMethod {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+}
+
+export interface Customer {
+  id: number;
+  code: string;
+  name: string;
+  business_name: string | null;
+  email: string | null;
+  phone: string;
+  mobile: string | null;
+  address: string | null;
+  city: string | null;
+  credit_limit: number;
+  credit_days: number;
+  balance: number;
+  is_active: boolean;
+  order_count: number;
+  customer_group?: { id: number; name: string; price_field: string } | null;
+}
+
+export interface OrderItem {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_unit: string;
+  product_image: string | null;
+  product_variant_id?: number | null;
+  variant_label?: string | null;
+  quantity: number;
+  unit_price: number;
+  discount: number;
+  tax: number;
+  total_price: number;
+}
+
+export interface ShippingAddress {
+  name?: string;
+  address_1?: string;
+  address_2?: string;
+  city?: string;
+  state?: string;
+  postcode?: string;
+  country?: string;
+  phone?: string;
+}
+
+export interface Order {
+  id: number;
+  invoice_no: string;
+  sale_date: string;
+  payment_term: string;
+  payment_method?: string | null;
+  source: string;
+  status: string;
+  status_label: string;
+  status_color: string;
+  sub_total: number;
+  discount: number;
+  discount_type: string | null;
+  tax: number;
+  shipping_cost: number;
+  total_amount: number;
+  paid_amount: number;
+  due_amount: number;
+  notes: string | null;
+  shipping_address?: ShippingAddress | null;
+  items?: OrderItem[];
+  created_at: string;
+}
+
+/** What the cart keeps about the chosen variant of a line. */
+export interface CartVariant {
+  id: number;
+  label: string;
+  price: number;
+  image: string | null;
+}
+
+export interface CartLine {
+  product: Product;
+  quantity: number;
+  /** Required for a variant product: which option was chosen. */
+  variant?: CartVariant;
+}

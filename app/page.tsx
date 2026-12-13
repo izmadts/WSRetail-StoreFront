@@ -1,69 +1,111 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { getAppearance, getCategories, getProducts } from '@/lib/catalog';
+import { imageUrl } from '@/lib/config';
+import { ProductGrid } from '@/components/ProductCard';
+import ProductImage from '@/components/ProductImage';
+import { Container, EmptyState, SectionHeading, StoreUnavailable } from '@/components/ui';
 
-export default function Home() {
+export default async function HomePage() {
+  const [appearance, categories, { products, available }] = await Promise.all([
+    getAppearance(),
+    getCategories(),
+    getProducts(),
+  ]);
+
+  const hero = appearance.hero;
+  const heroImage = imageUrl(hero.image_url);
+
+  // Product count + a cover image per category, taken from its products
+  // (the Customer API has no category images).
+  const categoryCards = categories
+    .map((c) => {
+      const items = products.filter((p) => p.category_id === c.id);
+      return { ...c, count: items.length, cover: items.find((p) => p.image)?.image ?? null, items };
+    })
+    .filter((c) => c.count > 0);
+
+  // No created/sold dates in the API: the highest ids are the newest.
+  const newArrivals = [...products].sort((a, b) => b.id - a.id).slice(0, 10);
+  const categoryRows = [...categoryCards].sort((a, b) => b.count - a.count).slice(0, 3);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <>
+      <section className="relative overflow-hidden bg-hero text-hero-fg">
+        {heroImage && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        {heroImage && <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />}
+        <Container className="relative flex min-h-[340px] flex-col justify-center py-16 sm:min-h-[440px]">
+          <div className="max-w-xl">
+            <h1 className={`text-4xl font-black leading-tight tracking-tight sm:text-5xl ${heroImage ? 'text-white' : ''}`}>
+              {hero.title || `Welcome to ${appearance.brand_name}`}
+            </h1>
+            <p className={`mt-4 text-lg ${heroImage ? 'text-white/85' : 'opacity-80'}`}>
+              {hero.subtitle || 'Discover our latest products, great prices and delivery to your door.'}
+            </p>
+            <Link
+              href={hero.cta_url || '/shop'}
+              className="mt-8 inline-block rounded-md bg-accent px-8 py-3.5 text-sm font-semibold uppercase tracking-wide text-white shadow-lg hover:brightness-110"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+              {hero.cta_text || 'Shop now'}
+            </Link>
+          </div>
+        </Container>
+      </section>
+
+      <Container className="space-y-16 py-12">
+        {!available ? (
+          <StoreUnavailable />
+        ) : (
+          <>
+            {categoryCards.length > 0 && (
+              <section>
+                <SectionHeading title="Shop by category" href="/shop" linkLabel="All products" />
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                  {categoryCards.slice(0, 12).map((c) => (
+                    <Link
+                      key={c.id}
+                      href={`/product-category/${c.slug}`}
+                      className="group overflow-hidden rounded-lg border border-gray-200 bg-white text-center transition hover:border-accent hover:shadow-md"
+                    >
+                      <div className="aspect-square overflow-hidden bg-gray-50">
+                        <ProductImage
+                          src={c.cover}
+                          alt={c.name}
+                          className="h-full w-full transition duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="px-2 py-3">
+                        <p className="truncate text-sm font-semibold group-hover:text-accent">{c.name}</p>
+                        <p className="text-xs text-gray-500">
+                          {c.count} {c.count === 1 ? 'product' : 'products'}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {newArrivals.length > 0 ? (
+              <section>
+                <SectionHeading title="New arrivals" href="/shop?sort=newest" />
+                <ProductGrid products={newArrivals} columns={5} />
+              </section>
+            ) : (
+              <EmptyState title="No products yet" text="New products are on their way. Please check back soon." />
+            )}
+
+            {categoryRows.map((c) => (
+              <section key={c.id}>
+                <SectionHeading title={c.name} href={`/product-category/${c.slug}`} />
+                <ProductGrid products={c.items.slice(0, 5)} columns={5} />
+              </section>
+            ))}
+          </>
+        )}
+      </Container>
+    </>
   );
 }
