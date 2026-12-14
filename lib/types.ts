@@ -50,6 +50,105 @@ export interface Product {
   images?: string[];
   /** Active variants, cheapest first. Empty for a plain product. */
   variants?: ProductVariant[];
+  /** Product page sections (Settings live on the WSRetail product form); blank = hidden. */
+  benefits?: string[];
+  ingredients?: string | null;
+  how_to_use?: string | null;
+  precautions?: string | null;
+  urdu_description?: string | null;
+  faqs?: Faq[];
+  /** "3 for Rs 3900" offers, smallest first; plain products only. */
+  pack_offers?: PackOffer[];
+  /** Published reviews; sent with catalog listings. */
+  rating?: { average: number | null; count: number };
+}
+
+export interface Faq {
+  q: string;
+  a: string;
+}
+
+export interface PackOffer {
+  qty: number;
+  /** Price of the whole pack. */
+  price: number;
+  label: string | null;
+}
+
+export interface Review {
+  id: number;
+  name: string;
+  city: string | null;
+  rating: number;
+  body: string | null;
+  is_verified_buyer: boolean;
+  admin_reply: string | null;
+  created_at: string | null;
+}
+
+export interface ReviewSummary {
+  average: number | null;
+  count: number;
+  breakdown: Record<string, number>;
+}
+
+/** WSRetail Settings > Ecommerce > Reviews and > Offers. */
+export interface SalesSettings {
+  reviews_enabled: boolean;
+  reviews_buyers_only: boolean;
+  coupons_enabled: boolean;
+  prepaid_discount: { percent: number; max: number | null; methods: string[] } | null;
+  upsell: {
+    product_id: number;
+    name: string;
+    slug: string;
+    image: string | null;
+    price: number;
+    regular_price: number;
+    headline: string;
+  } | null;
+}
+
+/** Server-priced cart from POST /public/checkout/quote. */
+export interface CheckoutQuote {
+  items: {
+    product_id: number;
+    product_variant_id: number | null;
+    name: string;
+    quantity: number;
+    unit_price: number;
+    total_price: number;
+    pack: PackOffer | null;
+    upsell: boolean;
+  }[];
+  sub_total: number;
+  discount: number;
+  discount_details: (
+    | { type: 'coupon'; code: string; amount: number; free_shipping: boolean }
+    | { type: 'prepaid'; percent: number; method: string; amount: number }
+  )[];
+  coupon_code: string | null;
+  coupon_error: string | null;
+  shipping: number;
+  total: number;
+}
+
+/** An ads landing page, served at /lp/[slug]. */
+export interface LandingPage {
+  slug: string;
+  title: string;
+  headline: string;
+  subheadline: string | null;
+  hero_image: string | null;
+  offer_text: string | null;
+  benefits: string[];
+  body: string | null;
+  cta_text: string;
+  show_faqs: boolean;
+  show_whatsapp: boolean;
+  product: Product | null;
+  review_summary: ReviewSummary | null;
+  reviews: Review[];
 }
 
 export interface NavLink {
@@ -80,6 +179,7 @@ export interface Appearance {
   allow_backorders: boolean;
   marketing: MarketingSettings;
   storefront_options: StorefrontOptions;
+  sales: SalesSettings;
 }
 
 /**

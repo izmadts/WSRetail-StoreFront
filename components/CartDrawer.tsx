@@ -64,7 +64,7 @@ export default function CartDrawer() {
                     </Link>
                     {variant && <span className="block text-xs text-gray-500">{variant.label}</span>}
                     <p className="mt-1 text-sm text-gray-500">
-                      {quantity} × {formatPrice(linePrice({ product, variant }))}
+                      {quantity} × {formatPrice(linePrice({ product, variant, quantity }))}
                     </p>
                     <div className="mt-2 flex items-center gap-3">
                       <div className="flex items-center rounded border border-gray-300 text-sm">

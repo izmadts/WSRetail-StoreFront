@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import type { CartLine, CartVariant, Product } from './types';
-import { productPrice } from './format';
+import { packUnitPrice, productPrice } from './format';
 import { contentId, trackAddToCart } from './track';
 
 const STORAGE_KEY = 'wsretail_cart';
@@ -12,9 +12,13 @@ export function lineKey(line: Pick<CartLine, 'product' | 'variant'>): string {
   return `${line.product.id}:${line.variant?.id ?? 0}`;
 }
 
-/** Unit price of a line: the chosen variant's own price, or the product's. */
-export function linePrice(line: Pick<CartLine, 'product' | 'variant'>): number {
-  return line.variant ? Number(line.variant.price) : productPrice(line.product);
+/**
+ * Unit price of a line: the chosen variant's own price, or the product's -
+ * at its pack price when the quantity reaches a pack offer.
+ */
+export function linePrice(line: Pick<CartLine, 'product' | 'variant'> & { quantity?: number }): number {
+  if (line.variant) return Number(line.variant.price);
+  return line.quantity ? packUnitPrice(line.product, line.quantity) : productPrice(line.product);
 }
 
 export function lineImage(line: Pick<CartLine, 'product' | 'variant'>): string | null {

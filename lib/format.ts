@@ -1,4 +1,4 @@
-import type { Category, Product } from './types';
+import type { Category, PackOffer, Product } from './types';
 
 const priceFormatter = new Intl.NumberFormat('en-PK', {
   minimumFractionDigits: 0,
@@ -46,7 +46,27 @@ export function toCartProduct(p: Product): Product {
     in_stock: p.in_stock,
     has_variants: p.has_variants,
     image: p.image,
+    // Kept so the cart can price packs the way WSRetail will.
+    pack_offers: p.pack_offers?.length ? p.pack_offers : undefined,
   };
+}
+
+/**
+ * Offers that are really cheaper per unit than buying singly, smallest
+ * first (the backend applies the same filter).
+ */
+export function validPacks(p: Pick<Product, 'price' | 'sale_price' | 'has_variants' | 'pack_offers'>): PackOffer[] {
+  if (p.has_variants || !p.pack_offers?.length) return [];
+  const unit = productPrice(p);
+  return p.pack_offers
+    .filter((o) => o.qty >= 2 && o.price > 0 && o.price / o.qty < unit)
+    .sort((a, b) => a.qty - b.qty);
+}
+
+/** Unit price for `quantity` units: the biggest pack that fits sets it (mirrors WSRetail's ProductStorePage::priceFor). */
+export function packUnitPrice(p: Pick<Product, 'price' | 'sale_price' | 'has_variants' | 'pack_offers'>, quantity: number): number {
+  const pack = validPacks(p).filter((o) => o.qty <= quantity).pop();
+  return pack ? Math.round((pack.price / pack.qty) * 100) / 100 : productPrice(p);
 }
 
 export function slugify(text: string): string {

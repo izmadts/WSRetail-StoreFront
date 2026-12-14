@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useCart } from '@/lib/cart-context';
 import { useWishlist } from '@/lib/wishlist-context';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, packUnitPrice, productPrice, validPacks } from '@/lib/format';
 import { contentId, trackContact } from '@/lib/track';
 import { whatsappLink } from '@/lib/whatsapp';
 import type { Product, ProductVariant } from '@/lib/types';
@@ -109,6 +109,8 @@ export function QuantityAddToCart({
   allowBackorders = false,
   whatsappNumber,
   showBuyNow = true,
+  buyNowLabel = 'Buy now',
+  hideAddToCart = false,
 }: {
   product: Product;
   variants?: ProductVariant[];
@@ -117,6 +119,9 @@ export function QuantityAddToCart({
   whatsappNumber?: string;
   /** "Buy now" button (Settings > Ecommerce > Store). */
   showBuyNow?: boolean;
+  /** Landing pages: their own button text, and Buy now as the only cart button. */
+  buyNowLabel?: string;
+  hideAddToCart?: boolean;
 }) {
   const { add, setDrawerOpen } = useCart();
   const router = useRouter();
@@ -128,6 +133,8 @@ export function QuantityAddToCart({
   );
   const [pickedId, setPickedId] = useState<number | null>(variants.length === 1 ? variants[0].id : null);
   const [error, setError] = useState('');
+  const packs = useMemo(() => validPacks(product), [product]);
+  const unitPrice = packs.length ? packUnitPrice(product, quantity) : null;
 
   const needsVariant = product.has_variants;
   const selected: ProductVariant | null = !needsVariant
@@ -163,7 +170,7 @@ export function QuantityAddToCart({
   const onAdd = () => {
     if (!ready()) return;
     addSelected();
-    setQuantity(1);
+    if (!packs.length) setQuantity(1);
   };
 
   // Straight to checkout: most shoppers here buy one product, cash on delivery.
@@ -176,7 +183,7 @@ export function QuantityAddToCart({
 
   const onWhatsApp = () => {
     if (!whatsappNumber || !ready()) return;
-    const price = selected ? selected.sale_price : product.price;
+    const price = selected ? selected.sale_price : packUnitPrice(product, quantity);
     const text = [
       'Assalam o Alaikum! I want to order:',
       `${product.name}${selected ? ` (${selected.label})` : ''}`,
@@ -259,6 +266,44 @@ export function QuantityAddToCart({
         </div>
       )}
 
+      {packs.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium text-gray-800">Choose your pack</legend>
+          {[{ qty: 1, price: productPrice(product), label: null }, ...packs].map((pack) => {
+            const save = productPrice(product) * pack.qty - pack.price;
+            const active = quantity === pack.qty;
+            return (
+              <label
+                key={pack.qty}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-sm transition ${
+                  active ? 'border-accent bg-accent/5' : 'border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name={`pack-${product.id}`}
+                    checked={active}
+                    onChange={() => setQuantity(pack.qty)}
+                    className="accent-[var(--accent)]"
+                  />
+                  <span>
+                    <span className="font-semibold text-gray-900">
+                      Buy {pack.qty}
+                    </span>
+                    {pack.label && <span className="block text-xs text-gray-500">{pack.label}</span>}
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className="block font-bold text-gray-900">{formatPrice(pack.price)}</span>
+                  {save > 0 && <span className="block text-xs font-semibold text-green-700">Save {formatPrice(save)}</span>}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center rounded-md border border-gray-300">
           <button
@@ -286,24 +331,31 @@ export function QuantityAddToCart({
             +
           </button>
         </div>
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={blockedByStock || unavailableCombo}
-          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-accent px-8 font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
-        >
-          <BagIcon width={18} height={18} />
-          Add to cart
-        </button>
+        {!hideAddToCart && (
+          <button
+            type="button"
+            onClick={onAdd}
+            disabled={blockedByStock || unavailableCombo}
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-accent px-8 font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+          >
+            <BagIcon width={18} height={18} />
+            Add to cart
+          </button>
+        )}
+        {unitPrice !== null && (
+          <span className="text-sm text-gray-600">
+            Total <span className="font-bold text-gray-900">{formatPrice(unitPrice * quantity)}</span>
+          </span>
+        )}
       </div>
-      {showBuyNow && (
+      {(showBuyNow || hideAddToCart) && (
         <button
           type="button"
           onClick={onBuyNow}
           disabled={blockedByStock || unavailableCombo}
           className="flex h-12 w-full items-center justify-center rounded-md bg-gray-900 px-8 font-semibold uppercase tracking-wide text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Buy now
+          {buyNowLabel}
         </button>
       )}
       {whatsappNumber && (

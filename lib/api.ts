@@ -1,4 +1,4 @@
-import type { Customer, Order, PaymentMethod, ShippingAddress } from './types';
+import type { CheckoutQuote, Customer, Order, PaymentMethod, Review, ReviewSummary, ShippingAddress } from './types';
 import { API_BASE } from './config';
 
 // Browser-side calls made as the signed-in customer (Bearer token from
@@ -57,12 +57,28 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export { ApiError };
 
+export interface OrderLinePayload {
+  product_id: number;
+  quantity: number;
+  product_variant_id?: number;
+  /** The checkout offer line, priced at the offer price. */
+  upsell?: boolean;
+}
+
+export interface QuotePayload {
+  items: OrderLinePayload[];
+  coupon_code?: string;
+  payment_method?: string;
+  phone?: string;
+}
+
 export interface PlaceOrderPayload {
   sale_date: string;
   payment_method?: string;
   notes?: string;
   shipping_address?: ShippingAddress;
-  items: { product_id: number; quantity: number; product_variant_id?: number }[];
+  items: OrderLinePayload[];
+  coupon_code?: string;
   /** Lets WSRetail report this purchase to Meta server-side (same event_id as the pixel). */
   tracking?: { event_id: string; event_source_url?: string; fbp?: string; fbc?: string };
 }
@@ -76,6 +92,9 @@ export const api = {
   logout: () => request<null>('/logout', { method: 'POST' }),
 
   paymentMethods: () => request<PaymentMethod[]>('/payment-methods'),
+
+  /** Same list without a token (newer backends), so guests can pick a prepaid option too. */
+  publicPaymentMethods: () => request<PaymentMethod[]>('/public/payment-methods'),
 
   orders: (status?: string) =>
     request<Order[]>(`/orders${status ? `?status=${encodeURIComponent(status)}` : ''}`),
@@ -91,6 +110,18 @@ export const api = {
     }),
 
   cancelOrder: (id: number) => request<Order>(`/orders/${id}/cancel`, { method: 'POST' }),
+
+  /** Server-side pricing preview (packs, upsell, coupon, prepaid, shipping). Public. */
+  quote: (payload: QuotePayload) =>
+    request<CheckoutQuote>('/public/checkout/quote', { method: 'POST', body: JSON.stringify(payload) }),
+
+  reviews: (productId: number, page = 1) =>
+    request<{ summary: ReviewSummary; reviews: Review[]; current_page?: number; last_page?: number }>(
+      `/public/products/${productId}/reviews?page=${page}`
+    ),
+
+  submitReview: (productId: number, payload: { rating: number; body?: string; name?: string; city?: string }) =>
+    request<Review & { status: string }>(`/products/${productId}/reviews`, { method: 'POST', body: JSON.stringify(payload) }),
 };
 
 /**

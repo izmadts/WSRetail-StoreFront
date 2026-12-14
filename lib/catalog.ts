@@ -16,7 +16,7 @@
  */
 import { API_BASE, STORE_NAME_FALLBACK } from './config';
 import { withCategorySlugs } from './format';
-import type { Appearance, Category, CategoryWithSlug, Product } from './types';
+import type { Appearance, Category, CategoryWithSlug, LandingPage, Product } from './types';
 
 const REVALIDATE_SECONDS = 60;
 
@@ -52,6 +52,8 @@ const DEFAULT_APPEARANCE: Appearance = {
     city_suggestions_enabled: true,
     checkout_notes: ['Pay cash when your parcel arrives', 'We call or WhatsApp you to confirm before dispatch'],
   },
+  // Off until a backend that has Sprint 2 says otherwise.
+  sales: { reviews_enabled: false, reviews_buyers_only: false, coupons_enabled: false, prepaid_discount: null, upsell: null },
 };
 
 class NotFoundError extends Error {}
@@ -127,6 +129,7 @@ export async function getAppearance(): Promise<Appearance> {
       nav_links: Array.isArray(data.nav_links) ? data.nav_links.filter((l) => l?.label && l?.url) : [],
       marketing: { ...DEFAULT_APPEARANCE.marketing, ...(data.marketing ?? {}) },
       storefront_options: { ...DEFAULT_APPEARANCE.storefront_options, ...(data.storefront_options ?? {}) },
+      sales: { ...DEFAULT_APPEARANCE.sales, ...(data.sales ?? {}) },
     };
   } catch (err) {
     if (!(err instanceof NotFoundError)) console.error('[appearance]', err);
@@ -155,4 +158,14 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   // (REVALIDATE_SECONDS) so this doesn't refetch per product page.
   const { products } = await getProducts();
   return products.find((p) => p.slug === slug) ?? null;
+}
+
+/** An ads landing page (WSRetail Settings > Ecommerce > Landing Pages); null when missing or off. */
+export async function getLandingPage(slug: string): Promise<LandingPage | null> {
+  try {
+    return await getJson<LandingPage>(`/public/landing-pages/${encodeURIComponent(slug)}`);
+  } catch (err) {
+    if (!(err instanceof NotFoundError)) console.error('[landing-page]', err);
+    return null;
+  }
 }

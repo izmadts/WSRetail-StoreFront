@@ -13,6 +13,9 @@ import { QuantityAddToCart, WishlistButton } from '@/components/CartButtons';
 import { Breadcrumbs, Container, SectionHeading, StoreUnavailable } from '@/components/ui';
 import { CheckIcon } from '@/components/icons';
 import TrackViewContent from '@/components/TrackViewContent';
+import Faqs from '@/components/Faqs';
+import Reviews from '@/components/Reviews';
+import Stars from '@/components/Stars';
 
 // Canonical product URL: /<product-slug> at the site root. Any static
 // top-level route (/shop, /cart, ...) wins over this one, so a product
@@ -105,9 +108,57 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
     },
   };
 
+  const faqs = product.faqs ?? [];
+  const benefits = product.benefits ?? [];
+  const reviewsOn = appearance.sales.reviews_enabled;
+  const rating = product.rating;
+  if (reviewsOn && rating?.count && rating.average !== null) {
+    Object.assign(jsonLd, {
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: rating.average, reviewCount: rating.count },
+    });
+  }
+
   const tabs = [
     product.description
       ? { id: 'description', label: 'Description', content: <RichText text={product.description} /> }
+      : null,
+    benefits.length
+      ? {
+          id: 'benefits',
+          label: 'Benefits',
+          content: (
+            <ul className="space-y-2 text-sm text-gray-700">
+              {benefits.map((b) => (
+                <li key={b} className="flex gap-2">
+                  <CheckIcon width={18} height={18} className="mt-0.5 shrink-0 text-accent" />
+                  {b}
+                </li>
+              ))}
+            </ul>
+          ),
+        }
+      : null,
+    product.ingredients ? { id: 'ingredients', label: 'Ingredients', content: <RichText text={product.ingredients} /> } : null,
+    product.how_to_use ? { id: 'how-to-use', label: 'How to use', content: <RichText text={product.how_to_use} /> } : null,
+    product.precautions ? { id: 'precautions', label: 'Precautions', content: <RichText text={product.precautions} /> } : null,
+    product.urdu_description
+      ? {
+          id: 'urdu',
+          label: 'اردو',
+          content: (
+            <div dir="rtl" lang="ur" className="text-right text-base leading-9">
+              <RichText text={product.urdu_description} />
+            </div>
+          ),
+        }
+      : null,
+    faqs.length ? { id: 'faq', label: 'FAQ', content: <Faqs faqs={faqs} /> } : null,
+    reviewsOn
+      ? {
+          id: 'reviews',
+          label: `Reviews${rating?.count ? ` (${rating.count})` : ''}`,
+          content: <Reviews productId={product.id} buyersOnly={appearance.sales.reviews_buyers_only} />,
+        }
       : null,
     {
       id: 'info',
@@ -147,6 +198,14 @@ export default async function ProductPage({ params }: PageProps<'/[slug]'>) {
 
         <div>
           <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{product.name}</h1>
+          {reviewsOn && rating?.count && rating.average !== null ? (
+            <p className="mt-2 flex items-center gap-2 text-sm text-gray-600">
+              <Stars rating={rating.average} />
+              <span>
+                {rating.average.toFixed(1)} · {rating.count} review{rating.count === 1 ? '' : 's'}
+              </span>
+            </p>
+          ) : null}
           <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl font-bold text-accent">
             <span>
               {product.has_variants && <span className="mr-2 text-base font-normal text-gray-500">From</span>}

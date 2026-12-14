@@ -5,5 +5,5 @@ import CheckoutForm from './CheckoutForm';
 export default async function CheckoutPage() {
   const appearance = await getAppearance();
 
-  return <CheckoutForm options={appearance.storefront_options} />;
+  return <CheckoutForm options={appearance.storefront_options} sales={appearance.sales} />;
 }

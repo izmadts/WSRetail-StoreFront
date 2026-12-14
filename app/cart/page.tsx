@@ -35,7 +35,7 @@ export default function CartPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {lines.map(({ product, quantity, variant }) => {
-                    const price = linePrice({ product, variant });
+                    const price = linePrice({ product, variant, quantity });
                     const key = lineKey({ product, variant });
                     return (
                       <tr key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:table-row sm:p-0">
