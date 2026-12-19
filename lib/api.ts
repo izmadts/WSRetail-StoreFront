@@ -120,6 +120,9 @@ export const api = {
       `/public/products/${productId}/reviews?page=${page}`
     ),
 
+  launchSignup: (payload: { phone: string; name?: string; city?: string }) =>
+    request<{ phone: string }>('/public/launch-signups', { method: 'POST', body: JSON.stringify(payload) }),
+
   submitReview: (productId: number, payload: { rating: number; body?: string; name?: string; city?: string }) =>
     request<Review & { status: string }>(`/products/${productId}/reviews`, { method: 'POST', body: JSON.stringify(payload) }),
 };

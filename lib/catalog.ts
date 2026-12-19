@@ -54,6 +54,19 @@ const DEFAULT_APPEARANCE: Appearance = {
   },
   // Off until a backend that has Sprint 2 says otherwise.
   sales: { reviews_enabled: false, reviews_buyers_only: false, coupons_enabled: false, prepaid_discount: null, upsell: null },
+  // Off unless a backend with Settings > Ecommerce > Coming Soon turns it on.
+  coming_soon: {
+    enabled: false,
+    title: '',
+    message: '',
+    secondary_text: '',
+    launch_at: null,
+    signups_enabled: false,
+    image_url: null,
+    video_desktop_url: null,
+    video_mobile_url: null,
+    preview_key_sha256: '',
+  },
 };
 
 class NotFoundError extends Error {}
@@ -130,6 +143,7 @@ export async function getAppearance(): Promise<Appearance> {
       marketing: { ...DEFAULT_APPEARANCE.marketing, ...(data.marketing ?? {}) },
       storefront_options: { ...DEFAULT_APPEARANCE.storefront_options, ...(data.storefront_options ?? {}) },
       sales: { ...DEFAULT_APPEARANCE.sales, ...(data.sales ?? {}) },
+      coming_soon: { ...DEFAULT_APPEARANCE.coming_soon, ...(data.coming_soon ?? {}) },
     };
   } catch (err) {
     if (!(err instanceof NotFoundError)) console.error('[appearance]', err);

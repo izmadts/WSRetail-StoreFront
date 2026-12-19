@@ -180,6 +180,26 @@ export interface Appearance {
   marketing: MarketingSettings;
   storefront_options: StorefrontOptions;
   sales: SalesSettings;
+  coming_soon: ComingSoonSettings;
+}
+
+/**
+ * WSRetail Settings > Ecommerce > Coming Soon. While enabled, proxy.ts shows
+ * app/coming-soon to every visitor except one holding the preview key, whose
+ * SHA-256 (never the key itself) the backend sends here.
+ */
+export interface ComingSoonSettings {
+  enabled: boolean;
+  title: string;
+  message: string;
+  secondary_text: string;
+  /** ISO 8601, or null for no countdown. */
+  launch_at: string | null;
+  signups_enabled: boolean;
+  image_url: string | null;
+  video_desktop_url: string | null;
+  video_mobile_url: string | null;
+  preview_key_sha256: string;
 }
 
 /**
