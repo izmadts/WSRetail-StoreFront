@@ -181,6 +181,20 @@ export interface Appearance {
   storefront_options: StorefrontOptions;
   sales: SalesSettings;
   coming_soon: ComingSoonSettings;
+  /** Policy pages that have text, for footer links (Settings > Ecommerce > Policies). */
+  policies: StorePolicyLink[];
+}
+
+export interface StorePolicyLink {
+  slug: string;
+  title: string;
+}
+
+/** GET /policies/{slug}. content is plain text, see lib/policies.ts. */
+export interface StorePolicy extends StorePolicyLink {
+  content: string;
+  /** YYYY-MM-DD the text last changed. */
+  updated_at: string | null;
 }
 
 /**

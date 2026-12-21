@@ -50,6 +50,11 @@ export default function Footer({
           <FooterLink href="/wishlist">Wishlist</FooterLink>
           <FooterLink href="/cart">Shopping cart</FooterLink>
           <FooterLink href="/checkout">Checkout</FooterLink>
+          {appearance.policies.map((p) => (
+            <FooterLink key={p.slug} href={`/${p.slug}`}>
+              {p.title}
+            </FooterLink>
+          ))}
         </FooterColumn>
       </div>
       <div className="border-t border-white/10">

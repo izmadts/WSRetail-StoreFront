@@ -16,7 +16,7 @@
  */
 import { API_BASE, STORE_NAME_FALLBACK } from './config';
 import { withCategorySlugs } from './format';
-import type { Appearance, Category, CategoryWithSlug, LandingPage, Product } from './types';
+import type { Appearance, Category, CategoryWithSlug, LandingPage, Product, StorePolicy } from './types';
 
 const REVALIDATE_SECONDS = 60;
 
@@ -67,6 +67,7 @@ const DEFAULT_APPEARANCE: Appearance = {
     video_mobile_url: null,
     preview_key_sha256: '',
   },
+  policies: [],
 };
 
 class NotFoundError extends Error {}
@@ -144,6 +145,7 @@ export async function getAppearance(): Promise<Appearance> {
       storefront_options: { ...DEFAULT_APPEARANCE.storefront_options, ...(data.storefront_options ?? {}) },
       sales: { ...DEFAULT_APPEARANCE.sales, ...(data.sales ?? {}) },
       coming_soon: { ...DEFAULT_APPEARANCE.coming_soon, ...(data.coming_soon ?? {}) },
+      policies: Array.isArray(data.policies) ? data.policies.filter((p) => p?.slug && p?.title) : [],
     };
   } catch (err) {
     if (!(err instanceof NotFoundError)) console.error('[appearance]', err);
@@ -175,6 +177,15 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 }
 
 /** An ads landing page (WSRetail Settings > Ecommerce > Landing Pages); null when missing or off. */
+export async function getPolicy(slug: string): Promise<StorePolicy | null> {
+  try {
+    return await getJson<StorePolicy>(`/policies/${encodeURIComponent(slug)}`);
+  } catch (err) {
+    if (!(err instanceof NotFoundError)) console.error('[policy]', err);
+    return null;
+  }
+}
+
 export async function getLandingPage(slug: string): Promise<LandingPage | null> {
   try {
     return await getJson<LandingPage>(`/public/landing-pages/${encodeURIComponent(slug)}`);

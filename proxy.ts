@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { API_BASE } from './lib/config';
 import { PREVIEW_COOKIE, PREVIEW_MAX_AGE, PREVIEW_OFF, isPreviewKey } from './lib/coming-soon';
+import { POLICY_SLUGS } from './lib/policies';
 
 /**
  * Coming soon mode (WSRetail Settings > Ecommerce > Coming Soon).
@@ -70,6 +71,9 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname === '/coming-soon') return NextResponse.next();
+  // Policy pages stay open: Google Merchant Center and Meta ads review them
+  // before the shop opens, and the coming soon page links to them.
+  if ((POLICY_SLUGS as readonly string[]).includes(pathname.slice(1))) return NextResponse.next();
 
   const res = NextResponse.rewrite(new URL('/coming-soon', request.url));
   // Only the home page should be indexed while the shop is closed.

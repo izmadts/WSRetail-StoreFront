@@ -11,6 +11,8 @@ interface Props {
   settings: ComingSoonSettings;
   whatsappNumber: string;
   footerText: string;
+  /** Policy pages, linked under the footer text. */
+  policies?: { slug: string; title: string }[];
 }
 
 function remaining(target: number, now: number) {
@@ -91,7 +93,7 @@ function SignupForm() {
   );
 }
 
-export default function ComingSoonView({ brandName, logoUrl, settings, whatsappNumber, footerText }: Props) {
+export default function ComingSoonView({ brandName, logoUrl, settings, whatsappNumber, footerText, policies = [] }: Props) {
   const wa = whatsappLink(whatsappNumber, `Assalam o Alaikum ${brandName}!`);
   const mobileVideo = settings.video_mobile_url || settings.video_desktop_url;
 
@@ -131,6 +133,15 @@ export default function ComingSoonView({ brandName, logoUrl, settings, whatsappN
           </a>
         )}
         <p className="mt-12 text-xs text-white/60">{footerText || `© ${new Date().getFullYear()} ${brandName}`}</p>
+        {policies.length > 0 && (
+          <nav aria-label="Policies" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-white/60">
+            {policies.map((p) => (
+              <a key={p.slug} href={`/${p.slug}`} className="underline-offset-2 hover:text-white hover:underline">
+                {p.title}
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
     </div>
   );

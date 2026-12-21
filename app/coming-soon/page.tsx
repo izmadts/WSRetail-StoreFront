@@ -40,6 +40,7 @@ export default async function ComingSoonPage() {
       }}
       whatsappNumber={appearance.marketing.whatsapp_number}
       footerText={appearance.footer_text}
+      policies={appearance.policies}
     />
   );
 }
