@@ -1,0 +1,91 @@
+# Builds a ready-to-upload zip of the storefront for each live site.
+#
+# The shared hosts (Namecheap cPanel "Setup Node.js App") can't run
+# `npm run build`, so GitHub builds it here, on Linux like the host, and the
+# zip is uploaded by hand: Actions -> latest "Build site zips" run ->
+# Artifacts -> download -> extract over the app folder -> Restart the app.
+#
+# Only public, non-secret values live here. NEXT_PUBLIC_* are baked into the
+# build. The secret WSRETAIL_INTEGRATION_KEY and the server-side
+# WSRETAIL_API_URL are read at runtime from the cPanel app's environment
+# variables and are never needed for the build.
+#
+# To add a site, add one more entry under matrix.include.
+
+name: Build site zips
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-sites
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: herbwish
+            site_url: https://herbwish.com
+            api_url: https://bk.herbwish.com/api/v1/customer
+            store_name: Store
+          # izmashop.com - not live yet; uncomment when it is.
+          # - site: izmashop
+          #   site_url: https://izmashop.com
+          #   api_url: https://bk.izmashop.com/api/v1/customer
+          #   store_name: Store
+
+    env:
+      NEXT_PUBLIC_SITE_URL: ${{ matrix.site_url }}
+      NEXT_PUBLIC_WSRETAIL_API_URL: ${{ matrix.api_url }}
+      NEXT_PUBLIC_STORE_NAME: ${{ matrix.store_name }}
+      # Lets pages that read the catalog at build time reach the backend.
+      WSRETAIL_API_URL: ${{ matrix.api_url }}
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # Standalone server + the two folders it doesn't copy by itself.
+      - name: Package
+        run: |
+          set -e
+          out="dist/${{ matrix.site }}"
+          mkdir -p "$out/.next"
+          cp -a .next/standalone/. "$out/"
+          cp -a .next/static "$out/.next/static"
+          if [ -d public ]; then cp -a public "$out/public"; fi
+          rm -f "$out"/.env*
+          mkdir -p "$out/tmp"
+          cat > "$out/DEPLOY.txt" <<EOF
+          ${{ matrix.site }} storefront build
+          Commit: ${GITHUB_SHA}
+          Built:  $(date -u +"%Y-%m-%d %H:%M UTC")
+          API:    ${{ matrix.api_url }}
+
+          1. cPanel File Manager: open the app folder, upload the downloaded
+             zip, Extract (overwrite). Keep the existing .env / environment variables.
+          2. cPanel > Setup Node.js App > this app > Restart
+             (startup file: server.js).
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.site }}-storefront
+          path: dist/${{ matrix.site }}/
+          include-hidden-files: true
+          retention-days: 30
