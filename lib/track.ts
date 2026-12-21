@@ -213,6 +213,18 @@ export function trackContact(kind: 'chat' | 'order', item?: TrackItem) {
   });
 }
 
+/**
+ * A visitor joined the coming soon waiting list. No phone number or name is
+ * sent to the tags; the event only counts the signup.
+ */
+export function trackLead() {
+  whenReady((_, w) => {
+    w.fbq?.('track', 'Lead', { content_name: 'Launch waiting list' });
+    w.gtag?.('event', 'generate_lead', { method: 'waiting_list' });
+    w.ttq?.track('SubmitForm', { content_name: 'Launch waiting list' });
+  });
+}
+
 /** Meta browser ids for the server-side copy of the purchase. */
 export function metaBrowserIds(): { fbp?: string; fbc?: string } {
   if (typeof document === 'undefined') return {};

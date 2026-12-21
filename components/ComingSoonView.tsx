@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { trackLead } from '@/lib/track';
 import { whatsappLink } from '@/lib/whatsapp';
 import type { ComingSoonSettings } from '@/lib/types';
 
@@ -60,6 +61,7 @@ function SignupForm() {
     setState('sending');
     try {
       await api.launchSignup({ phone, name: name || undefined });
+      trackLead();
       setState('done');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Please try again.');
